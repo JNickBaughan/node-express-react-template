@@ -7,7 +7,7 @@ import { notFound } from "./middleware/not-found.js";
 import { requestLogger } from "./middleware/request-logger.js";
 import { hasClientBuild, serveClient } from "./middleware/serve-client.js";
 import { healthRouter } from "./routes/health.js";
-import { todosRouter } from "./routes/todos.js";
+import { createTodoRouter, todosRouter } from "./routes/todos.js";
 
 export async function createApp() {
   const app = express();
@@ -52,12 +52,15 @@ export async function createApp() {
         health: "GET /health",
         items: "GET /api/items",
         todos: "GET /api/todos",
+        createTodo: "POST /create-todo",
+        updateTodo: "PUT /update-todo",
       },
     });
   });
 
   app.use(healthRouter);
   app.use("/api/todos", todosRouter);
+  app.use(createTodoRouter);
 
   if (env.nodeEnv === "development") {
     try {

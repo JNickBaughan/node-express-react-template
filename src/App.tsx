@@ -1,5 +1,5 @@
-import { useEffect, useState } from "react";
-import { getTodos } from "./api/todos";
+import { useEffect, useId, useRef, useState, type FormEvent } from "react";
+import { createTodo, getTodos, updateTodo } from "./api/todos";
 import type { Todo } from "./api/types";
 
 const PAGE_SIZE = 20;
@@ -16,9 +16,20 @@ export default function App() {
   const [page, setPage] = useState(1);
   const [todos, setTodos] = useState<Todo[]>([]);
   const [totalCount, setTotalCount] = useState(0);
-  const [status, setStatus] = useState<"loading" | "ready" | "error">("loading");
+  const [status, setStatus] = useState<"loading" | "ready" | "error">(
+    "loading",
+  );
   const [error, setError] = useState("");
   const [reloadKey, setReloadKey] = useState(0);
+  const [modalOpen, setModalOpen] = useState(false);
+  const [title, setTitle] = useState("");
+  const [saving, setSaving] = useState(false);
+  const [saveError, setSaveError] = useState("");
+  const [updatingId, setUpdatingId] = useState<string | null>(null);
+  const [updateError, setUpdateError] = useState("");
+  const titleId = useId();
+  const inputId = useId();
+  const inputRef = useRef<HTMLInputElement>(null);
 
   useEffect(() => {
     let cancelled = false;
@@ -53,7 +64,89 @@ export default function App() {
     };
   }, [page, reloadKey]);
 
+  useEffect(() => {
+    if (!modalOpen) {
+      return;
+    }
+
+    inputRef.current?.focus();
+
+    function onKeyDown(event: KeyboardEvent) {
+      if (event.key === "Escape" && !saving) {
+        setModalOpen(false);
+      }
+    }
+
+    window.addEventListener("keydown", onKeyDown);
+    return () => {
+      window.removeEventListener("keydown", onKeyDown);
+    };
+  }, [modalOpen, saving]);
+
   const pageCount = Math.max(1, Math.ceil(totalCount / PAGE_SIZE));
+
+  function openModal() {
+    setTitle("");
+    setSaveError("");
+    setModalOpen(true);
+  }
+
+  function closeModal() {
+    if (saving) {
+      return;
+    }
+    setModalOpen(false);
+  }
+
+  async function markDone(todo: Todo, isCompleted: boolean) {
+    if (todo.isCompleted === isCompleted || updatingId) {
+      return;
+    }
+
+    setUpdatingId(todo.id);
+    setUpdateError("");
+
+    try {
+      await updateTodo({ id: todo.id, title: todo.title, isCompleted });
+      setReloadKey((value) => value + 1);
+    } catch (err) {
+      setUpdateError(
+        err instanceof Error ? err.message : "Could not update todo",
+      );
+    } finally {
+      setUpdatingId(null);
+    }
+  }
+
+  async function onSave(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    const nextTitle = title.trim();
+    if (!nextTitle) {
+      setSaveError("Enter a title for the todo.");
+      inputRef.current?.focus();
+      return;
+    }
+
+    setSaving(true);
+    setSaveError("");
+
+    try {
+      await createTodo(nextTitle);
+      setModalOpen(false);
+      setTitle("");
+      if (page !== 1) {
+        setPage(1);
+      } else {
+        setReloadKey((value) => value + 1);
+      }
+    } catch (err) {
+      setSaveError(
+        err instanceof Error ? err.message : "Could not create todo",
+      );
+    } finally {
+      setSaving(false);
+    }
+  }
 
   return (
     <main className="page">
@@ -62,8 +155,8 @@ export default function App() {
           <p className="eyebrow">Todo list</p>
           <h1>Todos</h1>
         </div>
-        <button type="button" onClick={() => setReloadKey((value) => value + 1)}>
-          Refresh
+        <button type="button" onClick={openModal}>
+          Create todo
         </button>
       </header>
 
@@ -75,6 +168,12 @@ export default function App() {
         </p>
       ) : null}
 
+      {updateError ? (
+        <p className="status error" role="alert">
+          {updateError}
+        </p>
+      ) : null}
+
       {status === "ready" && todos.length === 0 ? (
         <p className="status">No todos yet.</p>
       ) : null}
@@ -82,12 +181,36 @@ export default function App() {
       {status === "ready" && todos.length > 0 ? (
         <ul className="todo-list">
           {todos.map((todo) => (
-            <li key={todo.id} className={todo.isCompleted ? "todo done" : "todo"}>
+            <li
+              key={todo.id}
+              className={todo.isCompleted ? "todo done" : "todo"}
+            >
               <div>
                 <p className="title">{todo.title}</p>
                 <p className="meta">{formatDate(todo.createdAt)}</p>
               </div>
-              <span className="badge">{todo.isCompleted ? "Done" : "Open"}</span>
+              <div className="todo-actions">
+                <span className="badge">Open</span>
+                {todo.isCompleted ? (
+                  <button
+                    type="button"
+                    className="done-button"
+                    disabled={updatingId !== null}
+                    onClick={() => void markDone(todo, false)}
+                  >
+                    {updatingId === todo.id ? "Saving…" : "Reopen"}
+                  </button>
+                ) : (
+                  <button
+                    type="button"
+                    className="done-button"
+                    disabled={updatingId !== null}
+                    onClick={() => void markDone(todo, true)}
+                  >
+                    {updatingId === todo.id ? "Saving…" : "Done"}
+                  </button>
+                )}
+              </div>
             </li>
           ))}
         </ul>
@@ -113,6 +236,51 @@ export default function App() {
             Next
           </button>
         </nav>
+      ) : null}
+
+      {modalOpen ? (
+        <div className="modal-backdrop" onClick={closeModal}>
+          <div
+            className="modal"
+            role="dialog"
+            aria-modal="true"
+            aria-labelledby={titleId}
+            onClick={(event) => event.stopPropagation()}
+          >
+            <h2 id={titleId}>Create todo</h2>
+            <form onSubmit={onSave}>
+              <label htmlFor={inputId}>Title</label>
+              <input
+                ref={inputRef}
+                id={inputId}
+                name="title"
+                type="text"
+                value={title}
+                onChange={(event) => setTitle(event.target.value)}
+                autoComplete="off"
+                disabled={saving}
+              />
+              {saveError ? (
+                <p className="status error" role="alert">
+                  {saveError}
+                </p>
+              ) : null}
+              <div className="modal-actions">
+                <button
+                  type="button"
+                  className="secondary"
+                  onClick={closeModal}
+                  disabled={saving}
+                >
+                  Cancel
+                </button>
+                <button type="submit" disabled={saving}>
+                  {saving ? "Saving…" : "Save"}
+                </button>
+              </div>
+            </form>
+          </div>
+        </div>
       ) : null}
     </main>
   );

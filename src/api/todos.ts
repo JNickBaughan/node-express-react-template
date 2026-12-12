@@ -19,6 +19,45 @@ function isTodo(value: unknown): value is Todo {
   );
 }
 
+function readErrorMessage(body: unknown, fallback: string): string {
+  return body &&
+    typeof body === "object" &&
+    "message" in body &&
+    typeof body.message === "string"
+    ? body.message
+    : fallback;
+}
+
+export async function createTodo(title: string): Promise<void> {
+  const response = await fetch("/create-todo", {
+    method: "POST",
+    headers: { "content-type": "application/json" },
+    body: JSON.stringify({ title }),
+  });
+  const body: unknown = await response.json().catch(() => null);
+
+  if (!response.ok) {
+    throw new Error(readErrorMessage(body, `Could not create todo (${response.status})`));
+  }
+}
+
+export async function updateTodo(todo: Pick<Todo, "id" | "title" | "isCompleted">): Promise<void> {
+  const response = await fetch("/update-todo", {
+    method: "PUT",
+    headers: { "content-type": "application/json" },
+    body: JSON.stringify({
+      id: todo.id,
+      title: todo.title,
+      isCompleted: todo.isCompleted,
+    }),
+  });
+  const body: unknown = await response.json().catch(() => null);
+
+  if (!response.ok) {
+    throw new Error(readErrorMessage(body, `Could not update todo (${response.status})`));
+  }
+}
+
 export async function getTodos({ page = 1, pageSize = 20 }: TodoQuery = {}): Promise<TodoPage> {
   const params = new URLSearchParams({
     page: String(page),
@@ -29,14 +68,7 @@ export async function getTodos({ page = 1, pageSize = 20 }: TodoQuery = {}): Pro
   const body: unknown = await response.json().catch(() => null);
 
   if (!response.ok) {
-    const message =
-      body &&
-      typeof body === "object" &&
-      "message" in body &&
-      typeof body.message === "string"
-        ? body.message
-        : `Could not load todos (${response.status})`;
-    throw new Error(message);
+    throw new Error(readErrorMessage(body, `Could not load todos (${response.status})`));
   }
 
   const payload = body && typeof body === "object" ? (body as Record<string, unknown>) : {};

@@ -50,6 +50,8 @@ The API and React app both listen on `http://localhost:3000`. Open that URL to l
 | `GET` | `/api/todos?page=1&pageSize=20` | List todos from the earlier todo API |
 | `GET` | `/api/todos/:id` | Get one todo from the earlier todo API |
 | `POST` | `/api/todos` | Create a todo through the earlier todo API |
+| `POST` | `/create-todo` | Create a todo by calling `POST /todos` on the earlier todo API |
+| `PUT` | `/update-todo` | Update a todo by calling `PUT /todos/{id}` on the earlier todo API |
 | `PUT` | `/api/todos/:id` | Update a todo through the earlier todo API |
 | `DELETE` | `/api/todos/:id` | Delete a todo through the earlier todo API |
 
