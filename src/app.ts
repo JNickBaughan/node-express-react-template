@@ -2,7 +2,6 @@ import cors from "cors";
 import express from "express";
 import helmet from "helmet";
 import { env } from "./config/env.js";
-import { attachDevClient } from "./middleware/dev-client.js";
 import { errorHandler } from "./middleware/error-handler.js";
 import { notFound } from "./middleware/not-found.js";
 import { requestLogger } from "./middleware/request-logger.js";
@@ -65,6 +64,7 @@ export async function createApp() {
   if (env.isProduction) {
     app.use(serveClient());
   } else {
+    const { attachDevClient } = await import("./middleware/dev-client.js");
     await attachDevClient(app);
   }
 
