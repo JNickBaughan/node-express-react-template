@@ -5,7 +5,7 @@ import { env } from "./config/env.js";
 import { errorHandler } from "./middleware/error-handler.js";
 import { notFound } from "./middleware/not-found.js";
 import { requestLogger } from "./middleware/request-logger.js";
-import { serveClient } from "./middleware/serve-client.js";
+import { hasClientBuild, serveClient } from "./middleware/serve-client.js";
 import { healthRouter } from "./routes/health.js";
 import { itemsRouter } from "./routes/items.js";
 import { todosRouter } from "./routes/todos.js";
@@ -61,11 +61,26 @@ export async function createApp() {
   app.use("/api/items", itemsRouter);
   app.use("/api/todos", todosRouter);
 
-  if (env.isProduction) {
-    app.use(serveClient());
+  if (env.nodeEnv === "development") {
+    try {
+      const { attachDevClient } = await import("./middleware/dev-client.js");
+      await attachDevClient(app);
+    } catch (error) {
+      const missingPackage =
+        typeof error === "object" &&
+        error !== null &&
+        "code" in error &&
+        error.code === "ERR_MODULE_NOT_FOUND";
+
+      if (!missingPackage || !hasClientBuild()) {
+        throw error;
+      }
+
+      console.warn("Webpack is not installed; serving the built client.");
+      app.use(serveClient());
+    }
   } else {
-    const { attachDevClient } = await import("./middleware/dev-client.js");
-    await attachDevClient(app);
+    app.use(serveClient());
   }
 
   app.use(notFound);

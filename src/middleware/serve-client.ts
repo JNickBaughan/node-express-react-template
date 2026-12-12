@@ -16,7 +16,7 @@ function clientIndexPath(): string {
   return path.join(clientDist, "index.html");
 }
 
-function hasClientBuild(): boolean {
+export function hasClientBuild(): boolean {
   return fs.existsSync(clientIndexPath());
 }
 
