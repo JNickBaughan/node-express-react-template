@@ -1,0 +1,12 @@
+export interface Item {
+  id: string;
+  name: string;
+  description: string;
+  createdAt: string;
+  updatedAt: string;
+}
+
+export interface ItemInput {
+  name: string;
+  description: string;
+}
