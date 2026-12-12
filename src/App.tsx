@@ -1,6 +1,6 @@
 import { useEffect, useState } from "react";
 import { getTodos } from "./api/todos";
-import type { Todo } from "./types";
+import type { Todo } from "./api/types";
 
 const PAGE_SIZE = 20;
 

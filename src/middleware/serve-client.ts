@@ -7,9 +7,7 @@ import express from "express";
 const clientDist = path.resolve(
   path.dirname(fileURLToPath(import.meta.url)),
   "..",
-  "..",
-  "client",
-  "dist",
+  "public",
 );
 
 function clientIndexPath(): string {

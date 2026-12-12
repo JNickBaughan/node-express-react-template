@@ -12,10 +12,10 @@ export default (_env, argv) => {
   return {
     mode: isProd ? "production" : "development",
     entry: isProd
-      ? "./client/src/index.tsx"
-      : ["webpack-hot-middleware/client?reload=true", "./client/src/index.tsx"],
+      ? "./src/index.tsx"
+      : ["webpack-hot-middleware/client?reload=true", "./src/index.tsx"],
     output: {
-      path: path.resolve(__dirname, "client/dist"),
+      path: path.resolve(__dirname, "dist/public"),
       filename: isProd ? "assets/[name].[contenthash].js" : "assets/[name].js",
       publicPath: "/",
       clean: true,
@@ -38,7 +38,7 @@ export default (_env, argv) => {
     },
     plugins: [
       new HtmlWebpackPlugin({
-        template: "./client/public/index.html",
+        template: "./src/index.html",
       }),
       ...(isProd
         ? [new MiniCssExtractPlugin({ filename: "assets/[name].[contenthash].css" })]

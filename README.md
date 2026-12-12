@@ -1,6 +1,6 @@
 # Node Express TypeScript API
 
-A small Express API written in TypeScript, with a React client written in TSX and built by Webpack and Babel. Express serves the React app at `/`, and the API and client share the same port. The client calls `GET /api/todos` and displays the result. The project is set up to run locally and deploy to Railway.
+A small Express API written in TypeScript, with a React client written in TSX under `src` and built by Webpack and Babel into `dist/public`. Express serves the React app at `/`, and the API and client share the same port. The client calls `GET /api/todos` and displays the result. The project is set up to run locally and deploy to Railway.
 
 ## Requirements
 

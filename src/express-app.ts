@@ -7,7 +7,6 @@ import { notFound } from "./middleware/not-found.js";
 import { requestLogger } from "./middleware/request-logger.js";
 import { hasClientBuild, serveClient } from "./middleware/serve-client.js";
 import { healthRouter } from "./routes/health.js";
-import { itemsRouter } from "./routes/items.js";
 import { todosRouter } from "./routes/todos.js";
 
 export async function createApp() {
@@ -58,7 +57,6 @@ export async function createApp() {
   });
 
   app.use(healthRouter);
-  app.use("/api/items", itemsRouter);
   app.use("/api/todos", todosRouter);
 
   if (env.nodeEnv === "development") {

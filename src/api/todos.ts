@@ -1,4 +1,4 @@
-import type { Todo, TodoPage } from "../types";
+import type { Todo, TodoPage } from "./types";
 
 interface TodoQuery {
   page?: number;

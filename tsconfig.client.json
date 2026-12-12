@@ -11,5 +11,5 @@
     "lib": ["ES2022", "DOM", "DOM.Iterable"],
     "types": ["react", "react-dom"]
   },
-  "include": ["src"]
+  "include": ["src/App.tsx", "src/index.tsx", "src/css.d.ts", "src/api"]
 }
